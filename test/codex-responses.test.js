@@ -145,6 +145,7 @@ test("fetchCodexResponseStream posts to Codex Responses endpoint", async (contex
   assert.equal(calls[0].options.headers.Accept, "text/event-stream");
   assert.equal(calls[0].options.headers.originator, CODEX_ORIGINATOR);
   assert.equal(calls[0].options.headers["x-codex-routing-hint"], "model=gpt-5-codex;tier=priority");
+  assert.equal(calls[0].options.headers["x-codex-exclude"], "tools");
   assert.equal(typeof calls[0].options.headers["session-id"], "string");
   assert.equal(calls[0].options.headers["thread-id"], calls[0].options.headers["session-id"]);
   assert.equal(calls[0].options.headers.session_id, undefined);

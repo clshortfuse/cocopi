@@ -285,6 +285,7 @@ test("fetchCodexResponseWebSocketStream connects with Codex headers and streams 
   assert.equal(socket.init?.headers?.["thread-id"], "cocopi-language-model");
   assert.equal(socket.init?.headers?.["x-client-request-id"], "cocopi-language-model");
   assert.equal(socket.init?.headers?.["x-codex-routing-hint"], "model=gpt-5-codex");
+  assert.equal(socket.init?.headers?.["x-codex-exclude"], "tools");
   assert.equal(socket.init?.headers?.session_id, undefined);
   assert.equal(socket.init?.headers?.conversation_id, undefined);
   assert.equal(socket.init?.headers?.["x-codex-turn-metadata"], '{"turn_id":"turn-1"}');
@@ -562,6 +563,56 @@ test("fetchCodexResponseStreamWithAuthRefresh retries clean early WebSocket clos
   assert.equal(fallbackErrors.length, 1);
   assert.match(fallbackErrors[0].message, /closed before a terminal response event/u);
 });
+
+test("negotiated WebSocket size limit falls back before sending a frame", async (testContext) => {
+  FakeWebSocket.reset();
+  closeCodexResponseWebSocketSessions();
+  class SizeLimitedSocket extends FakeWebSocket {
+    /**
+     * @param {string} event
+     * @param {(response: {headers: Record<string, string>}) => void} listener
+     */
+    once(event, listener) {
+      if (event === "upgrade") listener({ headers: { "x-codex-websocket-max-message-bytes": "1" } });
+    }
+  }
+  replaceGlobalWebSocket(testContext, /** @type {typeof WebSocket} */ (/** @type {object} */ (SizeLimitedSocket)));
+  const fetchMock = testContext.mock.method(globalThis, "fetch", /** @type {typeof fetch} */ (async () => eventStreamResponse([
+    sseData({ type: "response.completed", response: { id: "resp-sse" } })
+  ])));
+  const pending = fetchCodexResponseStreamWithAuthRefresh(fakeSecretContext(), fakeRuntime({ transport: "websocket" }), {
+    body: buildTextResponseBody({ model: "gpt-5-codex", input: "hi" })
+  });
+  await nextMicrotask();
+  const socket = FakeWebSocket.single();
+  socket.open();
+  assert.deepEqual(await collectEvents(await pending), [{ type: "response.completed", response: { id: "resp-sse" } }]);
+  assert.deepEqual(socket.sent, []);
+  assert.equal(fetchMock.mock.callCount(), 1);
+});
+
+for (const started of [false, true]) {
+  test(`WebSocket size rejection falls back only before a response frame: started=${started}`, async (testContext) => {
+    FakeWebSocket.reset();
+    closeCodexResponseWebSocketSessions();
+    replaceGlobalWebSocket(testContext, fakeWebSocketConstructor());
+    const fetchMock = testContext.mock.method(globalThis, "fetch", /** @type {typeof fetch} */ (async () => eventStreamResponse([
+      sseData({ type: "response.completed", response: { id: "resp-sse" } })
+    ])));
+    const pending = fetchCodexResponseStreamWithAuthRefresh(fakeSecretContext(), fakeRuntime({ transport: "websocket" }), {
+      body: buildTextResponseBody({ model: "gpt-5-codex", input: "hi" })
+    });
+    await nextMicrotask();
+    const socket = FakeWebSocket.single();
+    socket.open();
+    const events = collectEvents(await pending);
+    if (started) socket.message(JSON.stringify({ type: "response.created", response: { id: "resp-started" } }));
+    socket.serverClose(1009, "message too large");
+    if (started) await assert.rejects(events, /message too large/u);
+    else assert.deepEqual(await events, [{ type: "response.completed", response: { id: "resp-sse" } }]);
+    assert.equal(fetchMock.mock.callCount(), started ? 0 : 1);
+  });
+}
 
 test("fetchCodexResponseStreamWithAuthRefresh reports WebSocket open transport errors without SSE retry", async (testContext) => {
   FakeWebSocket.reset();

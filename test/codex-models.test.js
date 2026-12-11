@@ -8,8 +8,8 @@ import { chooseCodexModel, fetchCodexModelsResponse, listCodexModels, parseModel
 
 const chatgptProCatalogFixture = JSON.parse(await readFile(new URL("fixtures/codex-models/chatgpt-pro-catalog.json", import.meta.url), "utf8"));
 
-test("default client version matches the stable upstream compatibility baseline", () => {
-  assert.equal(CODEX_CLIENT_VERSION, "0.169.0");
+test("default client version matches the pinned upstream compatibility baseline", () => {
+  assert.equal(CODEX_CLIENT_VERSION, "0.178.0-alpha.3");
 });
 
 test("chatgpt pro catalog fixture uses captured server model ids", () => {

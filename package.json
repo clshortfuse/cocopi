@@ -278,7 +278,7 @@
           "type": "number"
         },
         "cocopi.clientVersion": {
-          "default": "0.169.0",
+          "default": "0.178.0-alpha.3",
           "description": "Codex client version reported to the backend in model-catalog queries and request headers. Leave unchanged unless testing a backend compatibility gate.",
           "scope": "application",
           "restricted": true,

@@ -2,9 +2,21 @@
 
 This file tracks Cocopi-visible drift from the OpenAI Codex CLI baseline that Cocopi uses as a behavior reference. It is intentionally focused on remote API, model-catalog, auth, transport, tool, and VS Code bridge implications. It is not an exhaustive copy of every upstream CLI/TUI/app-server change.
 
-## Codex `0.169.0` Compatibility Baseline
+## Codex `0.178.0-alpha.3` reported client baseline
 
-- Current reported client baseline: [`rust-v0.169.0`](https://github.com/openai/codex/releases/tag/rust-v0.169.0)
+On 2026-12-11 Cocopi pinned its default catalog and request identity to the upstream prerelease `rust-v0.178.0-alpha.3` ([commit `807becaa7354`](https://github.com/openai/codex/commit/807becaa7354a2a729d08d54ea172526c1ec7d80)). Explicit client-version overrides still take precedence. This is an identity update, not a full wire-contract audit.
+
+The signed-in prerelease CLI's `codex debug models` listed `gpt-6.3-astra` for the tested account. This verifies catalog visibility, not inference availability or a minimum client-version requirement. Cocopi continues to discover models from the account catalog; no routing default was changed.
+
+Ported from the tagged [Responses header builder](https://github.com/openai/codex/blob/rust-v0.178.0-alpha.3/codex-rs/core/src/client.rs) and [WebSocket transport](https://github.com/openai/codex/blob/rust-v0.178.0-alpha.3/codex-rs/codex-api/src/endpoint/responses_websocket.rs):
+
+- HTTP Responses and WebSocket handshakes request `x-codex-exclude: tools`. This suppresses the echoed tool catalog, not the request's tools. Usage attribution is retained. Catalog/auth requests do not send this header.
+- When the WebSocket exposes the upgrade headers, check the serialized UTF-8 request against `x-codex-websocket-max-message-bytes` before sending. Fall back to SSE once on an oversized request, or on close code 1009 before any response frame. A size close after even `response.created` does not replay the turn. No size is assumed when the header is absent.
+- The two `allow_only_*` executor/orchestrator keys occur in the tagged bundled catalog but not in the tagged Rust source. There is no verified upstream selection predicate to port; Cocopi does not hide or deny models based solely on these keys.
+
+## Historical Codex `0.169.0` Compatibility Baseline
+
+- Reported client baseline at the time: [`rust-v0.169.0`](https://github.com/openai/codex/releases/tag/rust-v0.169.0)
 - Previous reported client baseline: `0.159.0`.
 - Source catalog: [`models-manager/models.json`](https://github.com/openai/codex/blob/rust-v0.169.0/codex-rs/models-manager/models.json).
 
