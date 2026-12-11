@@ -399,6 +399,7 @@
  * @property {CodexReasoningEffort} [default_reasoning_level]
  * @property {CodexReasoningEffort} [defaultReasoningEffort]
  * @property {CodexReasoningEffortPreset[]} [supported_reasoning_levels]
+ * @property {{persistent_instructions?: string | null, persistent_turn_budget?: CodexModelSummary['persistentTurnBudget'] | null}} [model_messages]
  * @property {CodexReasoningEffortPreset[]} [supportedReasoningEfforts]
  * @property {boolean} [supports_reasoning_summaries]
  * @property {CodexReasoningSummary} [default_reasoning_summary]
@@ -451,6 +452,8 @@
  * @property {boolean} [supportsParallelToolCalls]
  * @property {string[]} [availableInPlans]
  * @property {boolean} [imageInput]
+ * @property {string} [persistentInstructions]
+ * @property {{instructions: string, deadline_template: string, budget_seconds: number, refresh_interval_seconds?: number}} [persistentTurnBudget]
  */
 
 /**

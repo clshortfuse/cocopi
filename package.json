@@ -352,7 +352,8 @@
             "high",
             "xhigh",
             "max",
-            "ultra"
+            "ultra",
+            "persistent"
           ],
           "enumDescriptions": [
             "Use the model catalog default when available.",
@@ -363,7 +364,8 @@
             "Greater reasoning depth for complex problems.",
             "Extra high reasoning depth for complex problems.",
             "Maximum reasoning depth for the hardest problems.",
-            "Proactive VS Code subagent orchestration, including parallel delegation, when runSubagent and the model catalog permit it. Sends Max as the wire reasoning effort."
+            "Proactive VS Code subagent orchestration, including parallel delegation, when runSubagent and the model catalog permit it. Sends Max as the wire reasoning effort.",
+            "Follow up within the authorized task when VS Code requests more work. Requires catalog support and does not schedule background requests."
           ],
           "enumItemLabels": [
             "Model Default",
@@ -374,7 +376,8 @@
             "High",
             "Extra High",
             "Max",
-            "Ultra"
+            "Ultra",
+            "Persistent"
           ],
           "type": "string"
         },

@@ -4,6 +4,14 @@ This file tracks Cocopi-visible drift from the OpenAI Codex CLI baseline that Co
 
 ## Codex `0.178.0-alpha.3` reported client baseline
 
+### Persistent execution
+
+Following `protocol/src/openai_models/reasoning_effort.rs`, Cocopi keeps `persistent` as a selection and sends `reasoning.effort: "disabled"` only for models advertising it. A literal custom `disabled` does not activate this mode. The picker and `cocopi.reasoningEffort` support it; it is not a higher rank than Ultra or a delegation target.
+
+Root requests use catalog `model_messages.persistent_instructions` (empty suppresses guidance, missing uses a VS Code adaptation of the CLI template). An optional `persistent_turn_budget` supplies a UTC deadline, not a cancellation timer. The provider tracks the first request in memory per session, reuses it on tool continuations and renews on the first such request after a positive refresh interval. New user requests, lost session identity or provider restarts start a new clock. This approximates CLI turn identity; VS Code owns sampling, approvals and scheduling. Cocopi does not wake the agent or issue background follow-ups.
+
+### Client identity and transport
+
 On 2026-12-11 Cocopi pinned its default catalog and request identity to the upstream prerelease `rust-v0.178.0-alpha.3` ([commit `807becaa7354`](https://github.com/openai/codex/commit/807becaa7354a2a729d08d54ea172526c1ec7d80)). Explicit client-version overrides still take precedence. This is an identity update, not a full wire-contract audit.
 
 The signed-in prerelease CLI's `codex debug models` listed `gpt-6.3-astra` for the tested account. This verifies catalog visibility, not inference availability or a minimum client-version requirement. Cocopi continues to discover models from the account catalog; no routing default was changed.

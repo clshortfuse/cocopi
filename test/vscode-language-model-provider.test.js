@@ -776,6 +776,40 @@ test("provideLanguageModelChatResponse does not gate parallel tools on stored ca
   assert.equal(body.parallel_tool_calls, true);
 });
 
+test("Persistent uses stored catalog guidance and a UTC budget only on selected turns", async (testContext) => {
+  const model = { id: "future", displayName: "Future", supportedReasoningLevels: [{ effort: "low" }, { effort: "persistent" }],
+    persistentInstructions: "Continue{{ approval_request_channel }}.",
+    persistentTurnBudget: { instructions: "Bound this task.", deadline_template: "Until {{ deadline }}", budget_seconds: 60 } };
+  const secrets = new Map([
+    [CODEX_SECRET_KEYS.accessToken, "access-token"],
+    [CODEX_SECRET_KEYS.refreshToken, "refresh-token"],
+    [CODEX_SECRET_KEYS.idToken, "id-token"],
+    [COCOPI_MODEL_CATALOG_STORAGE_KEY, JSON.stringify([{ key: [DEFAULT_CODEX_API_BASE_URL, CODEX_CLIENT_VERSION, ""].join("\n"), expiresAtMs: Date.now() + 60_000, models: [model] }])]
+  ]);
+  const provider = createCocopiLanguageModelProvider(fakeContext(secrets), fakeVscode(configurationValues({ model: model.id })));
+  const models = await provider.provideLanguageModelChatInformation({ silent: true }, fakeCancellationToken());
+  const picker = models?.[0].configurationSchema?.properties?.reasoningEffort;
+  assert.equal(picker?.default, "low");
+  assert.deepEqual(picker?.enumItemLabels, ["Low", "Persistent"]);
+  let wire = "";
+  testContext.mock.method(globalThis, "fetch", /** @type {typeof fetch} */ (async (_url, options = {}) => {
+    wire = String(options.body);
+    return eventStreamResponse([sseData({ type: "response.completed", response: { id: "resp-persistent" } })]);
+  }));
+  for (const reasoningEffort of ["persistent", "low"]) {
+    await provider.provideLanguageModelChatResponse(fakeModel(model.id), [fakeLanguageModelMessage(LanguageModelChatMessageRole.User, "check")], fakeResponseOptions({ toolMode: 2, modelOptions: { reasoningEffort } }), fakeProgress(), fakeCancellationToken());
+    const body = JSON.parse(wire);
+    if (reasoningEffort === "persistent") {
+      assert.equal(body.reasoning.effort, "disabled");
+      assert.match(wire, /<persistent_mode>.*Continue\..*<\/persistent_mode>/u);
+      assert.match(wire, /Bound this task\..*Until \d{4}-\d\d-\d\d \d\d:\d\d:\d\d UTC/u);
+    } else {
+      assert.equal(body.reasoning.effort, "low");
+      assert.doesNotMatch(wire, /persistent_mode|Bound this task/u);
+    }
+  }
+});
+
 test("provideLanguageModelChatInformation does not refresh expired auth before returning stored silent catalog", async (testContext) => {
   /** @type {string[]} */
   const calls = [];

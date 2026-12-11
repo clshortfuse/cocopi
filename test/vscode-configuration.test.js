@@ -327,6 +327,17 @@ test("codexReasoningFromCocopiOptions maps unsupported selected effort to neares
   }), { effort: "medium", summary: "auto" });
 });
 
+test("Persistent is catalog-gated and is never an Ultra wire fallback", () => {
+  const configuration = readCocopiConfiguration(fakeVscodeConfiguration());
+  const options = { supportedEfforts: ["persistent", "max"], multiAgentReasoningEffort: "persistent" };
+  const global = readCocopiConfiguration(fakeVscodeConfiguration(new Map([["reasoningEffort", "persistent"]])));
+  assert.equal(codexReasoningFromCocopiOptions(global, undefined, options)?.effort, "disabled");
+  assert.equal(codexReasoningFromCocopiOptions(global, { reasoningEffort: "max" }, options)?.effort, "max");
+  assert.equal(codexReasoningFromCocopiOptions(configuration, { reasoningEffort: "persistent" }, options)?.effort, "disabled");
+  assert.equal(codexReasoningFromCocopiOptions(configuration, { reasoningEffort: "ultra" }, options)?.effort, "max");
+  assert.equal(codexReasoningFromCocopiOptions(configuration, { reasoningEffort: "persistent" }, { defaultEffort: "low", supportedEfforts: ["low"] })?.effort, "low");
+});
+
 test("codexReasoningFromCocopiOptions sends Max on the wire for Ultra orchestration", () => {
   assert.deepEqual(codexReasoningFromCocopiOptions(readCocopiConfiguration(fakeVscodeConfiguration()), {
     reasoningEffort: "ultra"
