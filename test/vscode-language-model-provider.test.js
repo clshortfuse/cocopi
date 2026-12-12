@@ -6193,14 +6193,6 @@ test("languageModelErrorFromCodexError exposes rate limits to the host utility b
   assert.equal(languageModelErrorFromCodexError(new Error("idle for 120000ms"), fakeAbortSignal(), api).code, "Blocked");
 });
 
-test("provideTokenCount returns a stable rough count", async () => {
-  const provider = createCocopiLanguageModelProvider(fakeContext(), fakeVscode());
-
-  assert.equal(await provider.provideTokenCount(fakeModel("gpt-test"), "12345678", fakeCancellationToken()), 2);
-});
-
-test("provideTokenCount ignores large legacy Cocopi stateful marker replay cost", async () => {
-  const provider = createCocopiLanguageModelProvider(fakeContext(), fakeVscode());
 test("structured terminal denials bypass message-based rate limit and permission classification", () => {
   const vscode = fakeVscode();
   const api = { LanguageModelError: Object.assign(vscode.LanguageModelError, {
@@ -6255,6 +6247,14 @@ test("temporary capacity uses host backoff with distinct messaging and a stable 
   assert.deepEqual(delays, [2000, 2000]);
 });
 
+test("provideTokenCount returns a stable rough count", async () => {
+  const provider = createCocopiLanguageModelProvider(fakeContext(), fakeVscode());
+
+  assert.equal(await provider.provideTokenCount(fakeModel("gpt-test"), "12345678", fakeCancellationToken()), 2);
+});
+
+test("provideTokenCount ignores large legacy Cocopi stateful marker replay cost", async () => {
+  const provider = createCocopiLanguageModelProvider(fakeContext(), fakeVscode());
   const largeText = "x".repeat(70 * 1024);
   /** @type {import("../data/Codex.js").CodexResponseInputItem[]} */
   const responseItems = [

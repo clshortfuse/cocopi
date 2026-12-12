@@ -67,7 +67,8 @@ if (workload === undefined) {
       await inspector.post("Profiler.start");
       const startProfile = Reflect.get(transport.worker, "startCpuProfile");
       assert.equal(typeof startProfile, "function", "CPU mode requires Node worker.startCpuProfile support");
-      workerProfile = await startProfile.call(transport.worker);
+      // Node 22 requires a profile name; Node 24 ignores it.
+      workerProfile = await startProfile.call(transport.worker, "worker-transport");
     }
     loopDelay.enable();
     for (let turn = 1; turn <= turns; turn += 1) {
