@@ -3,7 +3,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { runInNewContext } from "node:vm";
 
-import { COCOPI_COMMANDS, registerCocopiCommands, selectInlineCompletionModel, selectModel, showAuthStatus, showInlineCompletionOptions, signIn, signOut, toggleInlineCompletions } from "../lib/vscode/commands.js";
+import { COCOPI_COMMANDS, registerCocopiCommands, selectInlineCompletionModel, selectModel, showAuthStatus, showInlineCompletionOptions, signIn, signInWithDeviceCode, signOut, toggleInlineCompletions } from "../lib/vscode/commands.js";
 import { clearCocopiInstructionReplacementSnapshots, recordCocopiInstructionReplacementSnapshot } from "../lib/vscode/instruction-replacements.js";
 import { recordCocopiIssue, clearCocopiIssues } from "../lib/vscode/issues.js";
 import { CODEX_SECRET_KEYS } from "../lib/vscode/secret-storage.js";
@@ -1366,6 +1366,72 @@ test("signIn stores browser login tokens and account metadata", async () => {
     "Opening ChatGPT sign-in for Cocopi.",
     "Cocopi sign-in complete."
   ]);
+});
+
+function deviceLoginVscode() {
+  const vscode = fakeVscode();
+  const cancellation = new AbortController();
+  /** @type {string[]} */
+  const messages = [];
+  /** @type {typeof import("vscode").window.withProgress} */
+  const withProgress = async (options, task) => {
+    assert.equal(options.cancellable, true);
+    return task({ report: ({ message }) => messages.push(message ?? "") }, {
+      isCancellationRequested: false,
+      onCancellationRequested(listener) {
+        cancellation.signal.addEventListener("abort", listener);
+        return { dispose: () => cancellation.signal.removeEventListener("abort", listener) };
+      }
+    });
+  };
+  return {
+    ...vscode, cancellation, messages,
+    ProgressLocation: /** @type {typeof import("vscode").ProgressLocation} */ ({ Notification: 15 }),
+    window: { ...vscode.window, withProgress }
+  };
+}
+
+test("device sign-in shows only the user code and verification URL, then stores approved credentials", async () => {
+  const secrets = new Map();
+  const vscode = deviceLoginVscode();
+  let polls = 0;
+  const success = await signInWithDeviceCode(fakeContext(secrets), vscode, {
+    async fetch(url, init) {
+      if (String(url).endsWith("/usercode")) return Response.json({ device_auth_id: "private-id", user_code: "TEST-1234", interval: 1 });
+      if (String(url).endsWith("/deviceauth/token")) {
+        if (++polls === 1) return new Response(null, { status: 403 });
+        return Response.json({ authorization_code: "approved", code_verifier: "verifier", code_challenge: "challenge" });
+      }
+      assert.equal(String(url), "https://auth.openai.com/oauth/token");
+      const form = new URLSearchParams(String(init?.body));
+      assert.equal(form.get("redirect_uri"), "https://auth.openai.com/deviceauth/callback");
+      assert.equal(form.get("code_verifier"), "verifier");
+      return Response.json({ access_token: jwt({ "https://api.openai.com/auth": { chatgpt_account_id: "device-account" } }), id_token: jwt({}), refresh_token: "device-refresh" });
+    }
+  });
+  assert.equal(success, true);
+  assert.deepEqual(vscode.externalUrls, ["https://auth.openai.com/codex/device"]);
+  assert.match(vscode.messages.join(" "), /TEST-1234.*auth\.openai\.com\/codex\/device/u);
+  assert.doesNotMatch(vscode.messages.join(" "), /private-id|device-refresh/u);
+  assert.equal(secrets.get(CODEX_SECRET_KEYS.refreshToken), "device-refresh");
+  assert.equal(secrets.get(CODEX_SECRET_KEYS.chatgptAccountId), "device-account");
+});
+
+test("cancelling device sign-in aborts polling and preserves existing credentials", async () => {
+  const secrets = new Map([[CODEX_SECRET_KEYS.refreshToken, "existing"]]);
+  const vscode = deviceLoginVscode();
+  let pollAborted = false;
+  const success = await signInWithDeviceCode(fakeContext(secrets), vscode, {
+    async fetch(url, init) {
+      if (String(url).endsWith("/usercode")) return Response.json({ device_auth_id: "private-id", usercode: "TEST-1234" });
+      vscode.cancellation.abort();
+      pollAborted = init?.signal?.aborted === true;
+      return new Response(null, { status: 404 });
+    }
+  });
+  assert.equal(pollAborted, true);
+  assert.equal(success, false);
+  assert.deepEqual([...secrets], [[CODEX_SECRET_KEYS.refreshToken, "existing"]]);
 });
 
 test("status and sign-out commands report auth state", async () => {

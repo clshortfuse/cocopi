@@ -2,7 +2,7 @@ import { constants as fsConstants } from "node:fs";
 import { createServer } from "node:http";
 import { access, readFile, writeFile } from "node:fs/promises";
 import { spawn } from "node:child_process";
-import { setTimeout as delay } from "node:timers/promises";
+import { runDeviceCodexLogin } from "../lib/auth/device-login.js";
 
 import { codexTokenMetadata } from "../lib/auth/token.js";
 import { browserLaunchCommand } from "../lib/utils/browser-launch.js";
@@ -12,9 +12,7 @@ import {
   DeviceCodeDisabledError,
   buildBrowserAuthorizeUrl,
   exchangeAuthorizationCode,
-  parseBrowserCallback,
-  pollDeviceAuthorizationOnce,
-  requestDeviceCode
+  parseBrowserCallback
 } from "../lib/auth/oauth.js";
 
 const ENV_PATH = ".env";
@@ -91,48 +89,15 @@ async function runBrowserLogin(issuer) {
  * @param {string} issuer
  */
 async function runDeviceCodeLogin(issuer) {
-  const deviceCode = await requestDeviceCode({ issuer });
-
-  console.log("Complete ChatGPT/Codex login in your browser:");
-  console.log(deviceCode.verificationUrl);
-  console.log(`Code: ${deviceCode.userCode}`);
-
-  if (!args.has("--no-browser")) {
-    openBrowser(deviceCode.verificationUrl);
-  }
-
-  const authorization = await waitForAuthorization({
+  return runDeviceCodexLogin({
     issuer,
-    deviceAuthId: deviceCode.deviceAuthId,
-    userCode: deviceCode.userCode,
-    intervalSeconds: deviceCode.intervalSeconds
-  });
-  const tokens = await exchangeAuthorizationCode({
-    issuer,
-    authorizationCode: authorization.authorizationCode,
-    codeVerifier: authorization.codeVerifier
-  });
-  return tokens;
-}
-
-/**
- * @param {{ issuer: string, deviceAuthId: string, userCode: string, intervalSeconds: number }} options
- */
-async function waitForAuthorization(options) {
-  const startedAt = Date.now();
-  const maxWaitMs = 15 * 60 * 1000;
-  const intervalMs = Math.max(options.intervalSeconds, 1) * 1000;
-
-  while (Date.now() - startedAt < maxWaitMs) {
-    const authorization = await pollDeviceAuthorizationOnce(options);
-    if (authorization) {
-      return authorization;
+    showCode(verificationUrl, userCode) {
+      console.log("Complete ChatGPT/Codex login in your browser:");
+      console.log(verificationUrl);
+      console.log(`Code: ${userCode}`);
+      if (!args.has("--no-browser")) openBrowser(verificationUrl);
     }
-
-    await delay(intervalMs);
-  }
-
-  throw new Error("Codex device login timed out after 15 minutes.");
+  });
 }
 
 /**

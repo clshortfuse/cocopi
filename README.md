@@ -12,7 +12,7 @@ Use Cocopi when you want Codex-style responses without leaving VS Code: ask codi
 
 - **Use Cocopi from VS Code Chat** — pick a Cocopi model in the Copilot harness's Chat model selector.
 - **Opt in to AI autocomplete** — enable Cocopi inline completions and choose a dedicated low-latency model for ghost text.
-- **Sign in from the editor** — complete the browser sign-in flow and keep runtime credentials in VS Code SecretStorage.
+- **Sign in from the editor** — use browser or device-code sign-in and keep runtime credentials in VS Code SecretStorage.
 - **Tune response behavior** — choose reasoning effort, context size, reasoning summaries, service tier, and transport settings.
 - **Track local usage** — review token usage, prompt-cache behavior, selected model, service tier, and transport details in Token Tracker.
 - **Diagnose safely** — inspect redacted local diagnostics when requests fail or backend responses look unexpected.
@@ -29,8 +29,8 @@ Backend availability, model access, rate limits, and exact capabilities depend o
 ## Get started
 
 1. Install Cocopi from a VSIX package or a published build. In VS Code 1.130+, published model-provider builds can also be found from the Language Models editor's **Install Model Providers** search.
-2. Run **Cocopi: Sign In** from the command palette.
-3. Complete the browser sign-in flow.
+2. Run **Cocopi: Sign In** from the command palette. In GitHub Codespaces or another remote environment without a localhost callback, run **Cocopi: Sign In with Device Code** instead.
+3. Complete sign-in in your browser. For device sign-in, enter the one-time code shown in VS Code at [auth.openai.com/codex/device](https://auth.openai.com/codex/device). Never share this code. You can cancel from the notification or restart the command after the 15-minute timeout. Your account or workspace must allow device-code sign-in.
 4. Open VS Code Chat, select the Copilot harness, and pick a Cocopi model (full build required for the BYOK bridge).
 5. Optional: hover the Cocopi status-bar icon for a compact summary and quick links. Click the icon to open the richer Cocopi dashboard with card-style status and configuration actions. In VS Code builds with the proposed Chat status item API, Cocopi also mirrors the same summary into the native Chat/Copilot status dashboard. Open **Inline Options** for expanded autocomplete controls.
 6. Use the Cocopi status-bar item to check sign-in state, usage status, Token Tracker, and Diagnostics.
@@ -131,6 +131,7 @@ Use `cocopi.goalkeeper.prependInstructions` and `cocopi.goalkeeper.appendInstruc
 | `cocopi.authMode` | `secretStorage` | Credential source for runtime requests. |
 | `cocopi.chatInstructions` | empty | Custom instructions to apply to Cocopi chat requests. |
 | `cocopi.chatInstructionsPlacement` | `append` | How to place `cocopi.chatInstructions`: append to source instructions, replace source instructions, or turn custom instructions off. |
+| `Cocopi: Sign In with Device Code` | Signs in without a localhost callback or port forwarding and uses the same VS Code SecretStorage. |
 | `cocopi.chatRegexFlags` | `g` | Regex flags used with Cocopi chat instruction and tool description replacement maps. |
 | `cocopi.chatInstructionsRegexReplacements` | built-in regex map | Regex pattern-to-replacement entries always applied to chat instruction text. User entries add patterns or override defaults by using the same pattern key. Empty replacement text removes matches for a custom pattern; set a default pattern to empty text to disable that built-in replacement. |
 | `cocopi.chatToolDescriptionRegexReplacements` | built-in regex map | Regex pattern-to-replacement entries always applied to VS Code tool descriptions. User entries add patterns or override defaults by using the same pattern key. Empty replacement text removes matches for a custom pattern; set a default pattern to empty text to disable that built-in replacement. |

@@ -43,6 +43,10 @@
         "title": "Cocopi: Set Fallback Model"
       },
       {
+        "command": "cocopi.signInWithDeviceCode",
+        "title": "Cocopi: Sign In with Device Code"
+      },
+      {
         "command": "cocopi.selectInlineCompletionModel",
         "title": "Cocopi: Set Inline Completion Model"
       },

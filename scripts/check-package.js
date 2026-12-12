@@ -121,6 +121,7 @@ function checkManifest(manifest) {
   assertIncludesCommand(commands, COCOPI_COMMANDS.status);
   assertIncludesCommand(commands, COCOPI_COMMANDS.signOut);
 
+  assertIncludesCommand(commands, COCOPI_COMMANDS.signInWithDeviceCode);
   assertPropertyAbsent(contributes, "chatParticipants", "retired chat participant contribution");
 
   const languageModelProviders = readArray(contributes.languageModelChatProviders, "contributes.languageModelChatProviders");
